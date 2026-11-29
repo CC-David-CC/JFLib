@@ -2689,7 +2689,7 @@ def main():
                 raise BuildError(f"unknown style {', '.join(bad)} (styles: {', '.join(STYLES)})")
             for b, n, exe in build_apps(builders, [a.name], styles):
                 if exe:
-                    print(f"[{b.folder}] app {n}: {exe.relative_to(ROOT)} ({exe.stat().st_size} bytes)")
+                    print(f"[{b.folder}] app {n}: {os.path.relpath(exe, ROOT)} ({exe.stat().st_size} bytes)")
             if a.cmd == "run":
                 if a.bin:                           # app-bins
                     if a.bin not in [n for n, _, _ in app_bins(a.name)]:
@@ -2702,7 +2702,7 @@ def main():
         elif a.cmd == "all":
             for b, n, exe in build_apps(builders, apps()):
                 if exe:
-                    print(f"[{b.folder}] app {n}: {exe.relative_to(ROOT)} ({exe.stat().st_size} bytes)")
+                    print(f"[{b.folder}] app {n}: {os.path.relpath(exe, ROOT)} ({exe.stat().st_size} bytes)")
         elif a.cmd == "test":
             jobs = test_jobs(a.test_jobs)
             ok = run_app_suite(builders, a.name, jobs) if a.name else run_tests(builders, out, a.quick, jobs)
