@@ -29,9 +29,9 @@ if run("git", "status", "--porcelain"):
 compiler = run("rustc", "-Vv")
 if "0ef1bc386059596dada8fb65b50425aab2ea637a" not in compiler:
     parser.error("use the qualified Rust 1.100.0 toolchain")
-linker = run("wasm-ld", "--version")
+linker = run("wasm-ld", "-flavor", "wasm", "--version")
 if "0a5579eb649d3634a9c30ac873300cc2944fa070" not in linker:
-    parser.error("select wasm-ld from this Rust toolchain's lib/rustlib/HOST/bin/gcc-ld")
+    parser.error("use this toolchain's rust-lld under the name wasm-ld")
 subprocess.run(["cargo", "fetch", "--locked", "--target", "wasm32-unknown-unknown"], cwd=root, check=True)
 subprocess.run([sys.executable, "build_rs.py", "app", "Kritzel", "--target", "web", "--web-mode", "scalar",
                 "--release", "-j", "2", "--out", str(build)], cwd=root, check=True)
