@@ -19,3 +19,5 @@ button:hover,button[aria-pressed=true] { background:#dce8fc; color:#154f9a }
 #a11y input, #a11y textarea { overflow:hidden }
 #input { position:absolute; left:0; top:0; width:2px; height:20px; padding:0; border:0; opacity:0.01; resize:none; overflow:hidden; font:16px sans-serif; pointer-events:none }
 @media (prefers-color-scheme:dark) { :root { background:#222834; color:#e2e7ee } #hostbar { background:#222834; border-color:#414b5e } button { border-color:#566176 } }
+
+body.embedded-document #hostbar { display: none; }

@@ -458,6 +458,9 @@ impl AppDesc {
 pub trait App {
     /// Optional domain actions, in addition to the universal UI action catalogue.
     fn actions(&self) -> &'static [agent_core::ActionSpec] { &[] }
+    /// Read or save an editable document through the embedding desktop.
+    #[cfg(target_arch = "wasm32")]
+    fn browser_document(&mut self, _ui: &mut Ui, _request: plat::web::BrowserDocument<'_>) -> Option<plat::web::BrowserDocumentResult> { None }
     /// Domain revision. None uses the UI runtime's own: it moves with the controls (their set,
     /// labels, values and states, the focus, an open modal dialog, the title, enabled commands)
     /// and with every agent call that changes something, not with frames or the pointer, and it

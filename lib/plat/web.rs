@@ -271,7 +271,30 @@ pub(crate) fn touch_primary() -> bool {
 }
 
 /// An owned app runtime registered once when the browser entrypoint returns.
+/// A document transaction initiated by the embedding browser file picker.
+#[cfg(target_arch = "wasm32")]
+pub enum BrowserDocument<'a> {
+    State,
+    Open(&'a str),
+    Snapshot,
+    Saved(u32),
+}
+
+#[cfg(target_arch = "wasm32")]
+#[derive(Default)]
+pub struct BrowserDocumentResult {
+    pub generation: u32,
+    pub revision: u32,
+    pub dirty: bool,
+    /// A native menu command for the host: 1 Open, 2 Save, 3 Save as.
+    pub file_action: u8,
+    pub bytes: Vec<u8>,
+}
+
 pub trait WebApplication {
+    #[cfg(target_arch = "wasm32")]
+    fn document(&mut self, _request: BrowserDocument<'_>) -> Option<BrowserDocumentResult> { None }
+
     /// Milliseconds until a timer or animation needs a host tick; input wakes immediately.
     fn frame_delay(&self) -> u32 { 16 }
     /// Drain queued input without presenting intermediate frames; default runtimes may tick.
@@ -1180,6 +1203,33 @@ pub extern "C" fn jfgui_control(len: u32) -> u32 {
     *OUTBOX.lock() = response.into_bytes();
     OUTBOX.lock().len() as u32
 }
+/// Return a stable document state header followed by any snapshot bytes.
+#[cfg(target_arch = "wasm32")]
+#[unsafe(no_mangle)]
+pub extern "C" fn jfgui_document(op: u32, arg: u32) -> u32 {
+    let path;
+    let request = match op {
+        0 => BrowserDocument::State,
+        1 => {
+            let Some(bytes) = input(arg) else { return 0 };
+            path = bytes;
+            let Ok(name) = core::str::from_utf8(&path) else { return 0 };
+            BrowserDocument::Open(name)
+        }
+        2 => BrowserDocument::Snapshot,
+        3 => BrowserDocument::Saved(arg),
+        _ => return 0,
+    };
+    let Some(Some(result)) = with_app(|app| app.document(request)) else { return 0 };
+    let mut output = OUTBOX.lock();
+    output.clear();
+    output.extend_from_slice(&result.generation.to_le_bytes());
+    output.extend_from_slice(&result.revision.to_le_bytes());
+    output.extend_from_slice(&[u8::from(result.dirty), result.file_action]);
+    output.extend_from_slice(&result.bytes);
+    output.len() as u32
+}
+
 /// Address of the current response, valid until the next control request.
 #[unsafe(no_mangle)]
 pub extern "C" fn jfgui_response() -> usize {

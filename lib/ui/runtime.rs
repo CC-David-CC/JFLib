@@ -103,6 +103,10 @@ struct HostRuntime {
 }
 #[cfg(any(target_arch = "wasm32", target_os = "android", target_os = "ios"))]
 impl plat::web::WebApplication for HostRuntime {
+    #[cfg(target_arch = "wasm32")]
+    fn document(&mut self, request: plat::web::BrowserDocument<'_>) -> Option<plat::web::BrowserDocumentResult> {
+        self.runtime.app.browser_document(&mut self.runtime.ui, request)
+    }
     fn frame_delay(&self) -> u32 {
         let ui = &self.runtime.ui;
         if ui.need || ui.need_render || ui.animating || ui.touch_busy() || ui.tasks_ready() { return 0; }

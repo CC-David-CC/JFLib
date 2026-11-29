@@ -44,6 +44,7 @@ pub(crate) struct Doc {
     pub(crate) nlayers: i32,
     pub(crate) cur_layer: i32,
     version: u32,
+    pub(crate) generation: u32,
     pub(crate) dirty_set: bool,
     /// marked since the last doc_damage_take (x0, y0, x1, y1): redrawn on the screen
     dmg: [i32; 4],
@@ -67,6 +68,7 @@ impl Default for Doc {
             nlayers: 0,
             cur_layer: 0,
             version: 0,
+            generation: 0,
             dirty_set: false,
             dmg: [0; 4],
             dmg_set: false,
@@ -95,16 +97,17 @@ pub(crate) fn clear_sf(sf: &mut Surface, argb: u32) {
 
 /// doc_new(w, h) -> 0 ok / -1
 pub(crate) fn doc_new(p: &mut Kritzel, w: i32, h: i32) -> i32 {
+    let layer = Surface::new(w, h, FMT_PARGB);
+    let composite = Surface::new(w, h, FMT_PARGB);
+    if layer.w != w || layer.h != h || composite.w != w || composite.h != h { return -1; }
     tool_abort(p);
     let d = &mut p.doc;
     doc_free(d);
+    d.generation = d.generation.wrapping_add(1);
     d.w = w;
     d.h = h;
-    d.layers[0] = Surface::new(w, h, FMT_PARGB);
-    if d.layers[0].w != w || d.layers[0].h != h {
-        return -1;
-    }
-    *d.comp.borrow_mut() = Surface::new(w, h, FMT_PARGB);
+    d.layers[0] = layer;
+    *d.comp.borrow_mut() = composite;
     // white background
     clear_sf(&mut d.layers[0], 0xFFFF_FFFF);
     d.nlayers = 1;

@@ -88,6 +88,11 @@ pub(crate) fn file_infobar(p: &mut Kritzel, ui: &mut Ui) {
 
 /// file_cmd(id, arg) -> true handled (UIC_CLOSE: true = keep the window), false otherwise
 pub(crate) fn file_cmd(p: &mut Kritzel, ui: &mut Ui, id: u32, arg: u32) -> bool {
+    #[cfg(target_arch = "wasm32")]
+    if p.hosted {
+        let action = match id { CMD_OPEN => 1, CMD_SAVE => 2, CMD_SAVE_AS | CMD_SAVE_PNG => 3, _ => 0 };
+        if action != 0 { p.file_action = action; return true; }
+    }
     match id {
         UIC_CLOSE => {
             // the window's close button: ask first when there are changes
@@ -232,11 +237,11 @@ pub(crate) fn open_file(p: &mut Kritzel, ui: &mut Ui, path: &str) -> i32 {
         p.file.err_msg = Some(fail);
         return -1;
     }
-    hist_clear(&mut p.hist);
     if doc_new(p, sf.w, sf.h) != 0 {
         p.file.err_msg = Some(fail);
         return -1;
     }
+    hist_clear(&mut p.hist);
     img_core::ops::blit_copy(doc_layer(&mut p.doc, 0), &sf, 0, 0);
     // transparent pixels need the checkerboard
     p.doc.bg_opaque = !img_core::meta::all_opaque(&sf) as i32;

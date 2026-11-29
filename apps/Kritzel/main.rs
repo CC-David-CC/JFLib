@@ -178,6 +178,10 @@ pub(crate) fn fmt_cap(s: String, cap: usize) -> String {
 
 /// the app: every module's state (the asm's globals) and the .data / .bss of main.s
 pub(crate) struct Kritzel {
+    #[cfg(target_arch = "wasm32")]
+    hosted: bool,
+    #[cfg(target_arch = "wasm32")]
+    file_action: u8,
     pub(crate) doc: doc::Doc,
     pub(crate) view: view::View,
     pub(crate) hist: history::Hist,
@@ -203,6 +207,10 @@ pub(crate) struct Kritzel {
 impl Default for Kritzel {
     fn default() -> Kritzel {
         Kritzel {
+            #[cfg(target_arch = "wasm32")]
+            hosted: false,
+            #[cfg(target_arch = "wasm32")]
+            file_action: 0,
             doc: Default::default(),
             view: Default::default(),
             hist: Default::default(),
@@ -225,6 +233,34 @@ impl Default for Kritzel {
 }
 
 impl App for Kritzel {
+    #[cfg(target_arch = "wasm32")]
+    fn browser_document(&mut self, ui: &mut Ui, request: plat::web::BrowserDocument<'_>) -> Option<plat::web::BrowserDocumentResult> {
+        use plat::web::{BrowserDocument, BrowserDocumentResult};
+        self.hosted = true;
+        let mut bytes = alloc::vec::Vec::new();
+        match request {
+            BrowserDocument::State => {}
+            BrowserDocument::Open(path) => {
+                view::view_reclaim(self);
+                let ok = fileio::open_file(self, ui, path) == 0;
+                view::view_frame_end(self, ui);
+                ui.invalidate();
+                if !ok { return None; }
+            }
+            BrowserDocument::Snapshot => {
+                view::view_reclaim(self);
+                doc::doc_composite(&mut self.doc);
+                let encoded = img_png::enc::encode_default(&self.doc.comp.borrow());
+                view::view_frame_end(self, ui);
+                bytes = encoded?;
+            }
+            BrowserDocument::Saved(version) => {
+                if doc::doc_version(&self.doc) == version { doc::doc_set_modified(&mut self.doc, false); }
+            }
+        }
+        Some(BrowserDocumentResult { generation:self.doc.generation, revision:doc::doc_version(&self.doc),
+            dirty:doc::doc_modified(&self.doc), file_action:core::mem::take(&mut self.file_action), bytes })
+    }
     fn actions(&self) -> &'static [agent_core::ActionSpec] { agent::ACTIONS }
     fn action_revision(&self) -> Option<u64> { Some(doc::doc_version(&self.doc) as u64) }
     fn action_available(&self, spec: &agent_core::ActionSpec) -> Result<(), agent_core::ActionError> { self.agent_available(spec) }
